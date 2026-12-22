@@ -95,7 +95,6 @@
             const name = parts[0];
             const slug = parts[1];
             if (name && slug) {
-                document.body.classList.add("shareable-page");
                 loadList(name, slug);
             }
 
@@ -156,6 +155,26 @@
                 setTimeout(() => map.invalidateSize(), 0);
             }
 
+            window.addEventListener('DOMContentLoaded', async () => {
+                try {
+                    const res = await fetch('/api/user/me');
+
+                    if (!res.ok) {
+                        if (window.location.pathname === "/") {
+                            document.getElementById("search").style.display = "block";
+                        }
+                        return
+                    };
+
+                    const data = await res.json();
+
+                    console.log('Restored session:', data);
+                    renderLoggedIn(data.user.id, data.user.name, data.lists);
+                } catch (err) {
+                    console.error('Auto-login check failed:', err);
+                }
+            });
+
 
             async function login(e) {
                 e.preventDefault();
@@ -166,6 +185,7 @@
                 const res = await fetch("/api/login", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: 'include',
                     body: JSON.stringify({ username, password }),
                 });
 
@@ -175,22 +195,26 @@
                     document.getElementById("password").value = "";
                     document.getElementById("password").focus();
                     alert(data.error);
-                    return;
+                    return
                 }
 
+                document.getElementById("modal").style.visibility = "hidden";
+                document.getElementById("search").style.display = "none";
+                renderLoggedIn(data.user.id, data.user.name, data.lists);
+            }
+
+            async function renderLoggedIn(userId, name, lists) {
                 history.pushState({}, "", `/`);  // reset URL if user logs in from a shareable list page
 
                 auth.loggedIn = true;
-                auth.name = data.user.name;
-                auth.userId = data.user.id;
+                auth.name = name;
+                auth.userId = userId;
                 auth.currentList = [];
-                auth.savedLists = data.lists;
-                document.getElementById("search").style.display = "none";
+                auth.savedLists = lists;
                 document.getElementById("header").innerHTML = `
-                    <button id="toggle-btn" onclick="document.body.classList.toggle('toggle-active'); this.innerText = this.innerText === 'Search' ? 'Saved' : 'Search';">Search</button>
+                    <button id="toggle-btn" onclick="toggleView(event)">Search</button>
                     <p>Welcome, ${auth.name}!</p>
                 `;
-                document.getElementById("modal").remove();
 
                 renderSavedLists();
                 if (searchList.length > 0) {
@@ -552,8 +576,8 @@
                     const data = await res.json();
 
                     if (data.affectedRows > 0) {
-                        const res = await fetch(`/api/user/${auth.name}`);
-                        auth.savedLists = await res.json();
+                        const res = await fetch(`/api/user/me`);
+                        auth.savedLists = (await res.json()).lists;
 
                         if (savedObserver) {
                             savedObserver.disconnect();
@@ -623,12 +647,13 @@
                         })
                     });
 
-                    const res = await fetch(`/api/user/${auth.name}`);
-                    auth.savedLists = await res.json();
+                    const res = await fetch(`/api/user/me`);
+                    auth.savedLists = (await res.json()).lists;
 
                     alert("List saved!");
                     auth.currentList = [];
                     document.querySelectorAll(".save-card-checkbox:checked").forEach(cb => cb.checked = false);
+                    document.querySelectorAll(".card").forEach(card => card.style.borderColor = "");
                     renderSaveListButton();
                     document.getElementById("toggle-btn").click();
                     if (savedObserver) {
@@ -643,6 +668,20 @@
                 });
 
                 container.appendChild(button);
+            }
+
+            async function toggleView(e) {
+                e.preventDefault();
+
+                e.target.innerText = e.target.innerText === 'Search' ? 'Saved' : 'Search';
+
+                if (e.target.innerHTML === 'Saved') {
+                    document.getElementById('search').style.display = 'block';
+                    document.getElementById('saved').style.display = 'none';
+                } else {
+                    document.getElementById('search').style.display = 'none';
+                    document.getElementById('saved').style.display = 'block';
+                }
             }
 
             async function loadList(name, slug) {

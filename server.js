@@ -1,14 +1,23 @@
+const dotenv = require("dotenv");
 const express = require("express");
 const bcrypt = require("bcrypt");
+const { SignJWT, jwtVerify } = require("jose");
+const cookieParser = require("cookie-parser");
 const path = require("path");
 
 const app = express();
 const port = 3000;
 
+dotenv.config();
 const { db, connectToDB } = require('./services/tidb');
 const saltRounds = 10;
+const jwtSecret = new TextEncoder().encode(process.env.JWT_SECRET);
 const { getResults } = require('./services/zillow-realtyapi');
 
+
+app.use(express.static(path.join(__dirname, "public")));
+app.use(express.json());
+app.use(cookieParser());
 
 (async () => {
     try {
@@ -25,25 +34,38 @@ const { getResults } = require('./services/zillow-realtyapi');
         }, 4 * 60 * 1000);
 
 
-		app.use(express.static(path.join(__dirname, "public")));
-		app.use(express.json());
+		app.get("/api/user/me", async (req, res) => {
+			const token = req.cookies.token;
+			if (!token) {
+				return res.status(401).json({ error: 'Not logged in' });
+			}
 
-		app.get("/api/user/:name", async (req, res) => {
 			try {
-				const { name } = req.params;
+				const { payload } = await jwtVerify(token, jwtSecret, {
+					algorithms: ['HS256'],
+				});
 
 				const [lists] = await db.query(
 					`
-					SELECT lists.*
+					SELECT *
 					FROM lists
-					JOIN users ON lists.user_id = users.id
-					WHERE users.name = ?
+					WHERE user_id = ?
 					`,
-					[name]
+					[payload.sub]
 				);
 
-				res.json(lists);
+				res.json({
+					user: {
+						id: payload.sub,
+						name: payload.name
+					},
+					lists
+				});
 			} catch (error) {
+				if (error.code?.startsWith('ERR_JW')) {
+					return res.status(401).json({ error: 'Invalid or expired token' });
+				}
+
 				console.error('API route error:', error);
 				res.status(500).json({ error: 'Failed to search' });
 			}
@@ -64,6 +86,20 @@ const { getResults } = require('./services/zillow-realtyapi');
 					if (user.length > 0) {
 						const bool = bcrypt.compareSync(password, user[0].password);
 						if (bool) {
+							const token = await new SignJWT({ name: user[0].name })
+								.setProtectedHeader({ alg: 'HS256' })
+								.setSubject(String(user[0].id))
+								.setIssuedAt()
+								.setExpirationTime('1h')
+								.sign(jwtSecret);
+							
+							res.cookie('token', token, {
+								httpOnly: true,
+								secure: process.env.NODE_ENV === 'production',
+								sameSite: 'lax',
+								maxAge: 1 * 60 * 60 * 1000,
+							});
+
 							const [lists] = await db.query(`SELECT * FROM lists WHERE user_id = ?`, [user[0].id]);
 
 							res.json({
@@ -82,6 +118,20 @@ const { getResults } = require('./services/zillow-realtyapi');
 
 						const [insertResult] = await db.query(`INSERT INTO users (name, password) VALUES (?, ?)`, [nick, hash]);
 						const [lists] = await db.query(`SELECT * FROM lists WHERE user_id = ?`, [insertResult.insertId]);
+
+						const token = await new SignJWT({ name: nick })
+							.setProtectedHeader({ alg: 'HS256' })
+							.setSubject(String(insertResult.insertId))
+							.setIssuedAt()
+							.setExpirationTime('1h')
+							.sign(jwtSecret);
+						
+						res.cookie('token', token, {
+							httpOnly: true,
+							secure: process.env.NODE_ENV === 'production',
+							sameSite: 'lax',
+							maxAge: 1 * 60 * 60 * 1000,
+						});
 
 						res.json({
 							user: {

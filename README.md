@@ -7,9 +7,10 @@ On the site a user can search for property with filters such as only show proper
 [Watch Demo Video](https://youtu.be/3FRwNxaDOxM?si=h2Hrg4XtLG4vLo_x)
 
 ## Features
-- Private profile page for saved lists (only for registered users)
-- Shareable lists (only for registered users)
+- Private profile page for saved lists (registered users)
+- Shareable lists (registered users can make)
 - Hashed passwords (bcrypt)
+- Persistent sessions (jose JWT - HttpOnly cookie)
 - Pagination
 - Client-side caching
 - Lazy loading (Intersection Observer)
@@ -38,7 +39,10 @@ DB_PORT
 DB_USERNAME
 DB_PASSWORD
 DB_DATABASE
+
+JWT_SECRET
 ```
+> JWT_SECRET is manually generated through: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
 Navigate to `http://localhost:3000/`
 

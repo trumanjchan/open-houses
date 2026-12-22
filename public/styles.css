@@ -1,20 +1,6 @@
 body {
 	margin: 0;
 	font-family: 'Red Hat Display', sans-serif;
-
-	&.toggle-active {
-		#search {
-			display: block !important;
-		}
-
-		#saved {
-			display: none;
-		}
-	}
-
-	&.shareable-page #search {
-		display: none;
-	}
 }
 
 h1, h2, h3, h4, label, legend {
@@ -144,25 +130,29 @@ img, label, legend {
 	}
 }
 
-#searchForm {
-	text-align: center;
-	width: fit-content;
-	margin: auto;
+#search {
+	display: none;
 
-	> * {
-		margin: 10px 0;
-	}
-	
-	fieldset {
+	#searchForm {
+		text-align: center;
+		width: fit-content;
 		margin: auto;
 
-		> div {
-			text-align: left;
+		> * {
+			margin: 10px 0;
 		}
+		
+		fieldset {
+			margin: auto;
 
-		legend {
-			width: fit-content;
-  			margin: auto;
+			> div {
+				text-align: left;
+			}
+
+			legend {
+				width: fit-content;
+				margin: auto;
+			}
 		}
 	}
 }
