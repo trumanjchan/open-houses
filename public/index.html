@@ -157,7 +157,9 @@
 
             window.addEventListener('DOMContentLoaded', async () => {
                 try {
-                    const res = await fetch('/api/user/me');
+                    const res = await fetch('/api/user/me', {
+                        credentials: 'include'
+                    });
 
                     if (!res.ok) {
                         if (window.location.pathname === "/") {
@@ -582,15 +584,18 @@
             }
 
             async function deleteSavedList(listId) {
-                const res = await fetch(`/api/${auth.userId}/${listId}`, {
-                    method: 'DELETE'
+                const res = await fetch(`/api/lists/${listId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
 
                 if (res.ok) {
                     const data = await res.json();
 
                     if (data.affectedRows > 0) {
-                        const res = await fetch(`/api/user/me`);
+                        const res = await fetch(`/api/user/me`, {
+                            credentials: 'include'
+                        });
                         auth.savedLists = (await res.json()).lists;
 
                         if (savedObserver) {
@@ -661,7 +666,9 @@
                         })
                     });
 
-                    const res = await fetch(`/api/user/me`);
+                    const res = await fetch(`/api/user/me`, {
+                        credentials: 'include'
+                    });
                     auth.savedLists = (await res.json()).lists;
 
                     alert("List saved!");

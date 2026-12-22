@@ -221,20 +221,33 @@ app.use(cookieParser());
 			res.sendFile(path.join(__dirname, "public", "index.html"));
 		});
 
-		app.delete("/api/:userId/:listId", async (req, res) => {
+		app.delete("/api/lists/:listId", async (req, res) => {
+			const token = req.cookies.token;
+			if (!token) {
+				return res.status(401).json({ error: 'Not logged in' });
+			}
+			
 			try {
-				const { userId, listId } = req.params;
+				const { payload } = await jwtVerify(token, jwtSecret, {
+					algorithms: ['HS256'],
+				});
+
+				const { listId } = req.params;
 
 				const [result] = await db.query(
 					`
 					DELETE FROM lists
 					WHERE user_id = ? AND id = ?
 					`,
-					[userId, listId]
+					[payload.sub, listId]
 				);
 
 				res.json(result);
 			} catch (error) {
+				if (error.code?.startsWith('ERR_JW')) {
+					return res.status(401).json({ error: 'Invalid or expired token' });
+				}
+
 				console.error('API route error:', error);
 				res.status(500).json({ error: 'Failed to delete list' });
 			}
