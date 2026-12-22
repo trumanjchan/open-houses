@@ -97,6 +97,7 @@ app.use(cookieParser());
 								httpOnly: true,
 								secure: process.env.NODE_ENV === 'production',
 								sameSite: 'lax',
+								path: "/",
 								maxAge: 1 * 60 * 60 * 1000,
 							});
 
@@ -130,6 +131,7 @@ app.use(cookieParser());
 							httpOnly: true,
 							secure: process.env.NODE_ENV === 'production',
 							sameSite: 'lax',
+							path: "/",
 							maxAge: 1 * 60 * 60 * 1000,
 						});
 
@@ -147,6 +149,19 @@ app.use(cookieParser());
 				console.error('API route error:', error);
 				res.status(500).json({ error: 'Failed to login' });
 			}
+		});
+
+		app.post("/api/logout", async (req, res) => {
+			res.clearCookie("token", {
+				httpOnly: true,
+				secure: process.env.NODE_ENV === "production",
+				sameSite: "lax",
+				path: "/"
+			});
+
+			res.status(200).json({
+				message: "Logged out successfully"
+			});
 		});
 
 		app.post("/api/search", async (req, res) => {

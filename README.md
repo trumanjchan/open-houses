@@ -41,8 +41,9 @@ DB_PASSWORD
 DB_DATABASE
 
 JWT_SECRET
+NODE_ENV
 ```
-> JWT_SECRET is manually generated through: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+> JWT_SECRET is manually generated through:<br>```node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"```
 
 Navigate to `http://localhost:3000/`
 

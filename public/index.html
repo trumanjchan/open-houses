@@ -213,7 +213,12 @@
                 auth.savedLists = lists;
                 document.getElementById("header").innerHTML = `
                     <button id="toggle-btn" onclick="toggleView(event)">Search</button>
-                    <p>Welcome, ${auth.name}!</p>
+                    <div class="user-info">
+                        <p>Welcome, ${auth.name}!</p>
+                        <a class="btn-img" onclick="logout()" aria-label="Log Out">
+                            <img src="/assets/power.svg" alt="" width="24px" height="24px" draggable="false" />
+                        </a>
+                    </div>
                 `;
 
                 renderSavedLists();
@@ -224,6 +229,15 @@
                     }
                     goToPage(page);
                 }
+            }
+
+            async function logout() {
+                await fetch("/api/logout", {
+                    method: "POST",
+                    credentials: "include"
+                });
+
+                window.location.reload();
             }
 
             async function search(e) {
