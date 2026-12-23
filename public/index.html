@@ -82,7 +82,6 @@
             const auth = {
                 loggedIn: false,
                 name: "",
-                userId: null,
                 currentList: [],
                 savedLists: []
             };
@@ -171,7 +170,7 @@
                     const data = await res.json();
 
                     console.log('Restored session:', data);
-                    renderLoggedIn(data.user.id, data.user.name, data.lists);
+                    renderLoggedIn(data.user.name, data.lists);
                 } catch (err) {
                     console.error('Auto-login check failed:', err);
                 }
@@ -202,15 +201,14 @@
 
                 document.getElementById("modal").style.visibility = "hidden";
                 document.getElementById("search").style.display = "none";
-                renderLoggedIn(data.user.id, data.user.name, data.lists);
+                renderLoggedIn(data.user.name, data.lists);
             }
 
-            async function renderLoggedIn(userId, name, lists) {
+            async function renderLoggedIn(name, lists) {
                 history.pushState({}, "", `/`);  // reset URL if user logs in from a shareable list page
 
                 auth.loggedIn = true;
                 auth.name = name;
-                auth.userId = userId;
                 auth.currentList = [];
                 auth.savedLists = lists;
                 document.getElementById("header").innerHTML = `
@@ -655,11 +653,11 @@
                     const title = prompt("Name your list:");
                     if (!title) return;
 
-                    await fetch("/api/save-list", {
+                    await fetch("/api/lists/save-list", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
+                        credentials: 'include',
                         body: JSON.stringify({
-                            user_id: auth.userId,
                             title,
                             slug: slugify(title),
                             list: auth.currentList

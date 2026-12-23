@@ -176,20 +176,33 @@ app.use(cookieParser());
 			}
 		});
 
-		app.post("/api/save-list", async (req, res) => {
-			try {
-				const { user_id, title, slug, list } = req.body;
+		app.post("/api/lists/save-list", async (req, res) => {
+			const token = req.cookies.token;
+			if (!token) {
+				return res.status(401).json({ error: 'Not logged in' });
+			}
 
-				const [result] = await db.query(`INSERT INTO lists (user_id, title, slug, list) VALUES (?, ?, ?, ?)`, [user_id, title, slug, JSON.stringify(list)]);
+			try {
+				const { payload } = await jwtVerify(token, jwtSecret, {
+					algorithms: ['HS256'],
+				});
+
+				const { title, slug, list } = req.body;
+
+				const [result] = await db.query(`INSERT INTO lists (user_id, title, slug, list) VALUES (?, ?, ?, ?)`, [payload.sub, title, slug, JSON.stringify(list)]);
 
 				res.json({
 					id: result.insertId,
-					user_id,
+					user_id: payload.sub,
 					title,
 					slug,
 					list
 				});
 			} catch (error) {
+				if (error.code?.startsWith('ERR_JW')) {
+					return res.status(401).json({ error: 'Invalid or expired token' });
+				}
+
 				console.error('API route error:', error);
 				res.status(500).json({ error: 'Failed to save list' });
 			}
