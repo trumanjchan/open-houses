@@ -650,10 +650,10 @@
                 button.textContent = "Save List";
 
                 button.addEventListener("click", async () => {
-                    const title = prompt("Name your list:");
+                    const title = prompt("Title of your list:");
                     if (!title) return;
 
-                    await fetch("/api/lists/save-list", {
+                    const saveRes = await fetch("/api/lists/save-list", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         credentials: 'include',
@@ -663,6 +663,12 @@
                             list: auth.currentList
                         })
                     });
+
+                    if (!saveRes.ok) {
+                        const data = await saveRes.json();
+                        alert(data.error);
+                        return
+                    }
 
                     const res = await fetch(`/api/user/me`, {
                         credentials: 'include'

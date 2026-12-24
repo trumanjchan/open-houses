@@ -204,7 +204,11 @@ app.use(cookieParser());
 				}
 
 				console.error('API route error:', error);
-				res.status(500).json({ error: 'Failed to save list' });
+				if (error.code === 'ER_DUP_ENTRY') {
+					res.status(409).json({ error: 'You already have a list with this title.' });
+				} else {
+					res.status(500).json({ error: 'Failed to save list' });
+				}
 			}
 		});
 
